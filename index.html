@@ -1,0 +1,2075 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Recomp Tracker Pro</title>
+  <style>
+    /* ==========================================================================
+       1. DESIGN TOKENS & RESET (DARK SLATE / EMERALD ATHLETIC THEME)
+       ========================================================================== */
+    :root {
+      --bg-base: #090d16;
+      --bg-card: #111827;
+      --bg-card-alt: #151e2e;
+      --bg-input: #0b1120;
+      --border-subtle: #1e293b;
+      --border-strong: #334155;
+      --text-primary: #f8fafc;
+      --text-secondary: #cbd5e1;
+      --text-muted: #94a3b8;
+      --text-dim: #64748b;
+
+      --emerald: #10b981;
+      --emerald-light: #34d399;
+      --emerald-bg: rgba(16, 185, 129, 0.14);
+      --emerald-border: rgba(16, 185, 129, 0.35);
+
+      --cyan: #06b6d4;
+      --cyan-light: #22d3ee;
+      --cyan-bg: rgba(6, 182, 212, 0.14);
+      --cyan-border: rgba(6, 182, 212, 0.35);
+
+      --amber: #f59e0b;
+      --amber-light: #fbbf24;
+      --amber-bg: rgba(245, 158, 11, 0.14);
+      --amber-border: rgba(245, 158, 11, 0.4);
+
+      --orange: #f97316;
+      --orange-bg: rgba(249, 115, 22, 0.16);
+      --orange-border: rgba(249, 115, 22, 0.5);
+
+      --rose: #f43f5e;
+      --rose-bg: rgba(244, 63, 94, 0.14);
+      --rose-border: rgba(244, 63, 94, 0.4);
+
+      --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      --radius-sm: 8px;
+      --radius-md: 12px;
+      --radius-lg: 16px;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html, body {
+      background-color: var(--bg-base);
+      color: var(--text-primary);
+      font-family: var(--font-sans);
+      -webkit-font-smoothing: antialiased;
+      line-height: 1.45;
+      overflow-x: hidden;
+    }
+
+    body { padding-bottom: 168px; }
+    body.no-timer { padding-bottom: 36px; }
+
+    button, select { font-family: inherit; color: inherit; }
+    button { cursor: pointer; border: none; background: none; -webkit-tap-highlight-color: transparent; }
+    button:active { transform: scale(0.97); }
+
+    .container { max-width: 760px; margin: 0 auto; padding: 0 14px; }
+    .mono { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+    .hidden { display: none !important; }
+
+    /* ==========================================================================
+       2. STICKY TOP HEADER & NAVIGATION
+       ========================================================================== */
+    .app-header {
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      background: rgba(9, 13, 22, 0.94);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border-subtle);
+      padding: 10px 0 10px;
+    }
+
+    .header-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+
+    .brand { display: flex; align-items: center; gap: 10px; min-width: 0; }
+    .brand-icon {
+      width: 36px; height: 36px; border-radius: 10px; flex-shrink: 0;
+      background: linear-gradient(135deg, var(--emerald-light), var(--cyan));
+      display: flex; align-items: center; justify-content: center;
+      color: #090d16; font-weight: 800;
+      box-shadow: 0 4px 14px rgba(16, 185, 129, 0.25);
+    }
+    .brand-title { font-size: 16px; font-weight: 800; letter-spacing: -0.02em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .brand-sub { font-size: 11px; color: var(--text-muted); font-weight: 500; }
+
+    .header-actions { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
+
+    /* 60-Min Session Cap Stopwatch */
+    .stopwatch-box {
+      display: flex; align-items: center; gap: 2px;
+      background: var(--bg-card); border: 1px solid var(--border-subtle);
+      border-radius: 10px; padding: 3px;
+      transition: background 0.2s, border-color 0.2s;
+    }
+    .stopwatch-box.warn-amber { background: var(--amber-bg); border-color: var(--amber-border); }
+    .stopwatch-box.warn-red { background: var(--rose-bg); border-color: var(--rose-border); }
+
+    .sw-toggle {
+      display: flex; align-items: center; gap: 6px;
+      padding: 5px 8px; border-radius: 7px;
+      font-size: 12px; font-weight: 700; color: var(--emerald-light);
+    }
+    .stopwatch-box.warn-amber .sw-toggle { color: var(--amber-light); }
+    .stopwatch-box.warn-red .sw-toggle { color: #fda4af; }
+
+    .sw-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--text-dim); }
+    .sw-dot.running { background: var(--emerald-light); animation: pulse 1.2s infinite; }
+    .stopwatch-box.warn-amber .sw-dot { background: var(--amber-light); }
+    .stopwatch-box.warn-red .sw-dot { background: var(--rose); }
+
+    .sw-reset {
+      padding: 5px 6px; border-radius: 7px; color: var(--text-dim);
+      display: flex; align-items: center; justify-content: center;
+    }
+    .sw-reset:hover { color: var(--text-primary); background: rgba(255,255,255,0.06); }
+
+    .tempo-btn {
+      display: flex; align-items: center; gap: 5px;
+      padding: 7px 10px; border-radius: 10px;
+      background: var(--bg-card); border: 1px solid var(--border-strong);
+      color: var(--cyan-light); font-size: 12px; font-weight: 700;
+    }
+    .tempo-btn:hover { background: var(--bg-card-alt); }
+    .tempo-q {
+      width: 16px; height: 16px; border-radius: 50%;
+      background: var(--cyan-bg); color: var(--cyan-light);
+      display: inline-flex; align-items: center; justify-content: center;
+      font-size: 10px; font-family: var(--font-mono);
+    }
+
+    /* Horizontally Scrollable Pill Nav */
+    .nav-pills {
+      display: flex; gap: 6px; overflow-x: auto; padding-bottom: 2px;
+      scrollbar-width: none; -ms-overflow-style: none;
+    }
+    .nav-pills::-webkit-scrollbar { display: none; }
+
+    .nav-pill {
+      flex: 0 0 auto;
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      min-width: 72px; padding: 7px 12px; border-radius: 11px;
+      background: var(--bg-card); border: 1px solid var(--border-subtle);
+      color: var(--text-muted); transition: all 0.15s;
+    }
+    .nav-pill:hover { color: var(--text-primary); border-color: var(--border-strong); }
+    .nav-pill.active {
+      background: var(--emerald-bg); border-color: var(--emerald);
+      color: var(--emerald-light); box-shadow: 0 2px 10px rgba(16, 185, 129, 0.15);
+    }
+    .nav-pill .pill-main { font-size: 12px; font-weight: 700; line-height: 1.2; }
+    .nav-pill .pill-sub { font-size: 10px; opacity: 0.78; text-transform: uppercase; letter-spacing: 0.04em; margin-top: 2px; }
+
+    /* ==========================================================================
+       3. CARDS, PHASE SELECTOR & SEGMENTED CONTROLS
+       ========================================================================== */
+    .main-stack { display: flex; flex-direction: column; gap: 14px; padding-top: 14px; }
+
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-lg);
+      overflow: hidden;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.28);
+    }
+    .card-pad { padding: 14px 16px; }
+    .card-superset { border-left: 4px solid var(--cyan); }
+
+    .phase-grid {
+      display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px;
+      background: var(--bg-input); padding: 4px;
+      border-radius: 12px; border: 1px solid var(--border-subtle);
+    }
+    .phase-btn {
+      padding: 8px 6px; border-radius: 9px; text-align: center;
+      color: var(--text-muted); transition: all 0.15s;
+    }
+    .phase-btn.active {
+      background: var(--emerald); color: #090d16;
+      box-shadow: 0 3px 10px rgba(16, 185, 129, 0.25);
+    }
+    .phase-btn .p-title { font-size: 12px; font-weight: 800; line-height: 1.15; }
+    .phase-btn .p-sub { font-size: 10px; opacity: 0.85; margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+    .info-banner {
+      display: flex; align-items: flex-start; gap: 9px;
+      padding: 10px 12px; border-radius: 11px;
+      background: var(--emerald-bg); border: 1px solid var(--emerald-border);
+      color: #a7f3d0; font-size: 12px; line-height: 1.4; margin-top: 10px;
+    }
+    .info-banner.cyan {
+      background: var(--cyan-bg); border-color: var(--cyan-border); color: #cffafe;
+    }
+
+    .seg-toggle {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 6px;
+      background: var(--bg-input); padding: 4px;
+      border-radius: 11px; border: 1px solid var(--border-subtle);
+    }
+    .seg-btn {
+      padding: 8px 10px; border-radius: 8px; font-size: 12px; font-weight: 700;
+      color: var(--text-muted); text-align: center; transition: all 0.15s;
+    }
+    .seg-btn.active { background: var(--cyan); color: #090d16; }
+    .seg-btn.active-emerald { background: var(--emerald); color: #090d16; }
+
+    /* Progress Bar */
+    .progress-wrap { margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--border-subtle); }
+    .progress-meta { display: flex; justify-content: space-between; font-size: 12px; margin-bottom: 6px; color: var(--text-muted); }
+    .progress-track { width: 100%; height: 7px; background: var(--border-subtle); border-radius: 99px; overflow: hidden; }
+    .progress-fill { height: 100%; background: linear-gradient(90deg, var(--cyan), var(--emerald-light)); border-radius: 99px; transition: width 0.25s ease; }
+
+    /* ==========================================================================
+       4. EXERCISE CARDS, BADGES & NATIVE DROPDOWNS
+       ========================================================================== */
+    .block-header {
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px;
+      padding: 10px 14px; background: var(--bg-card-alt);
+      border-bottom: 1px solid var(--border-subtle);
+    }
+    .badge {
+      display: inline-flex; align-items: center; gap: 4px;
+      padding: 3px 8px; border-radius: 6px; font-size: 11px; font-weight: 700;
+    }
+    .badge-slate { background: #1e293b; color: var(--text-secondary); }
+    .badge-emerald { background: var(--emerald-bg); color: var(--emerald-light); border: 1px solid var(--emerald-border); }
+    .badge-cyan { background: var(--cyan-bg); color: var(--cyan-light); border: 1px solid var(--cyan-border); }
+    .badge-amber { background: var(--amber-bg); color: var(--amber-light); border: 1px solid var(--amber-border); }
+    .badge-orange { background: var(--orange-bg); color: #fdba74; border: 1px solid var(--orange-border); }
+
+    .ex-item { padding: 14px 16px; }
+    .ex-item + .ex-item { border-top: 1px solid var(--border-subtle); }
+
+    .ex-head { display: flex; align-items: flex-start; gap: 10px; }
+    .ex-order {
+      padding: 4px 8px; border-radius: 8px; background: #1e293b; border: 1px solid var(--border-strong);
+      font-size: 12px; font-weight: 800; color: var(--cyan-light); flex-shrink: 0; margin-top: 2px;
+    }
+    .ex-name { font-size: 15px; font-weight: 700; color: var(--text-primary); line-height: 1.3; }
+    .ex-badges { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 7px; }
+
+    .last-badge {
+      display: inline-flex; align-items: center; gap: 5px;
+      margin-top: 7px; padding: 3px 8px; border-radius: 6px;
+      background: rgba(148, 163, 184, 0.1); border: 1px solid rgba(148, 163, 184, 0.2);
+      font-size: 11px; color: var(--text-secondary);
+    }
+
+    .ex-cue {
+      margin-top: 10px; padding: 8px 11px; border-radius: 10px;
+      background: rgba(9, 13, 22, 0.65); border: 1px solid rgba(30, 41, 59, 0.9);
+      font-size: 12px; color: var(--text-muted); line-height: 1.45;
+    }
+    .ex-cue strong { color: var(--cyan-light); }
+
+    /* Set Table */
+    .set-table { margin-top: 11px; display: flex; flex-direction: column; gap: 6px; }
+    .set-cols {
+      display: grid; grid-template-columns: 52px 1fr 1fr 44px; gap: 8px;
+      padding: 0 8px; font-size: 10px; font-weight: 700; text-transform: uppercase;
+      letter-spacing: 0.05em; color: var(--text-dim);
+    }
+    .set-cols-hold { grid-template-columns: 52px 1fr 86px 44px; }
+    .set-cols-reps { grid-template-columns: 52px 1fr 44px; }
+
+    .set-row {
+      display: grid; grid-template-columns: 52px 1fr 1fr 44px; align-items: center; gap: 8px;
+      padding: 7px 8px; border-radius: 11px;
+      background: rgba(9, 13, 22, 0.72); border: 1px solid var(--border-subtle);
+      transition: background 0.15s, border-color 0.15s;
+    }
+    .set-row.hold-row { grid-template-columns: 52px 1fr 86px 44px; }
+    .set-row.reps-row { grid-template-columns: 52px 1fr 44px; }
+    .set-row.done { background: var(--emerald-bg); border-color: var(--emerald-border); }
+
+    .set-num { font-size: 12px; font-weight: 700; color: var(--text-muted); }
+    .set-row.done .set-num { color: var(--emerald-light); }
+
+    /* Native Select Dropdowns (Zero Keyboard Popups) */
+    select.picker {
+      width: 100%; height: 40px;
+      background-color: var(--bg-card);
+      border: 1px solid var(--border-strong);
+      border-radius: 9px;
+      padding: 0 28px 0 10px;
+      font-size: 13px; font-weight: 600; color: var(--text-primary);
+      appearance: none; -webkit-appearance: none; -moz-appearance: none;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 24 24' stroke='%2394a3b8' stroke-width='2.5'%3E%3Cpath stroke-linecap='round' stroke-linejoin='round' d='M19.5 8.25l-7.5 7.5-7.5-7.5'/%3E%3C/svg%3E");
+      background-repeat: no-repeat;
+      background-position: right 8px center;
+      background-size: 14px;
+      cursor: pointer;
+    }
+    select.picker:focus { outline: none; border-color: var(--emerald); }
+
+    .check-btn {
+      width: 40px; height: 40px; border-radius: 10px;
+      display: flex; align-items: center; justify-content: center;
+      background: #1e293b; border: 1px solid var(--border-strong); color: var(--text-dim);
+      transition: all 0.15s;
+    }
+    .check-btn.done {
+      background: var(--emerald); border-color: var(--emerald); color: #090d16;
+      box-shadow: 0 3px 10px rgba(16, 185, 129, 0.3);
+    }
+
+    /* Buttons */
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      padding: 9px 14px; border-radius: 10px; font-size: 12px; font-weight: 700;
+      transition: all 0.15s;
+    }
+    .btn-sm { padding: 6px 10px; font-size: 11px; border-radius: 8px; }
+    .btn-lg { padding: 12px 16px; font-size: 13px; border-radius: 12px; }
+    .btn-emerald { background: var(--emerald); color: #090d16; box-shadow: 0 4px 12px rgba(16, 185, 129, 0.22); }
+    .btn-emerald:hover { background: var(--emerald-light); }
+    .btn-cyan { background: var(--cyan-bg); color: var(--cyan-light); border: 1px solid var(--cyan-border); }
+    .btn-cyan:hover { background: rgba(6, 182, 212, 0.22); }
+    .btn-slate { background: #1e293b; color: var(--text-secondary); border: 1px solid var(--border-strong); }
+    .btn-slate:hover { background: #293548; }
+    .btn-rose { background: var(--rose-bg); color: #fda4af; border: 1px solid var(--rose-border); }
+
+    .finish-bar {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 10px;
+      padding: 14px 16px; background: var(--bg-card);
+      border: 1px solid var(--emerald-border); border-radius: var(--radius-lg);
+    }
+    @media (max-width: 480px) { .finish-bar { grid-template-columns: 1fr; } }
+
+    /* Warmup Collapsible */
+    .collapse-btn {
+      width: 100%; padding: 13px 16px;
+      display: flex; align-items: center; justify-content: space-between;
+      text-align: left;
+    }
+    .collapse-btn:hover { background: rgba(255,255,255,0.02); }
+    .warmup-item {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      padding: 10px 12px; border-radius: 10px;
+      background: rgba(9, 13, 22, 0.65); border: 1px solid var(--border-subtle);
+    }
+    .warmup-label { display: flex; align-items: center; gap: 10px; font-size: 13px; cursor: pointer; flex: 1; }
+    .warmup-label input { width: 18px; height: 18px; accent-color: var(--emerald); flex-shrink: 0; }
+    .warmup-label.checked { text-decoration: line-through; color: var(--text-dim); }
+
+    /* ==========================================================================
+       5. CARDIO & HIIT VISUAL PANEL
+       ========================================================================== */
+    .form-grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+    .form-grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    @media (max-width: 540px) { .form-grid-3 { grid-template-columns: 1fr; } }
+
+    .field-label { display: block; font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: var(--text-muted); margin-bottom: 5px; }
+
+    .hiit-display {
+      padding: 20px 16px; border-radius: 14px; text-align: center;
+      border: 1px solid var(--emerald-border); background: var(--emerald-bg);
+      transition: background 0.25s, border-color 0.25s;
+    }
+    .hiit-display.phase-work { background: var(--orange-bg); border-color: var(--orange); }
+    .hiit-display.phase-recover { background: var(--cyan-bg); border-color: var(--cyan); }
+    .hiit-display.phase-complete { background: rgba(16, 185, 129, 0.22); border-color: var(--emerald-light); }
+
+    .hiit-phase-pill {
+      display: inline-block; padding: 4px 12px; border-radius: 99px;
+      font-size: 11px; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase;
+      background: var(--emerald); color: #090d16;
+    }
+    .hiit-display.phase-work .hiit-phase-pill { background: var(--orange); color: #090d16; }
+    .hiit-display.phase-recover .hiit-phase-pill { background: var(--cyan-light); color: #090d16; }
+
+    .hiit-clock { font-size: 48px; font-weight: 800; line-height: 1.1; margin: 8px 0 4px; }
+    .hiit-round { font-size: 12px; font-weight: 700; color: var(--text-secondary); }
+
+    /* ==========================================================================
+       6. HISTORY & PROGRESSION
+       ========================================================================== */
+    .prog-row {
+      display: grid; grid-template-columns: 92px 1fr auto; align-items: center; gap: 10px;
+      padding: 9px 12px; border-radius: 10px;
+      background: rgba(9, 13, 22, 0.65); border: 1px solid var(--border-subtle);
+      font-size: 12px;
+    }
+    .trend-up { color: var(--emerald-light); font-weight: 800; }
+    .trend-flat { color: var(--text-muted); font-weight: 700; }
+    .trend-down { color: var(--amber-light); font-weight: 700; }
+
+    .hist-card {
+      background: rgba(9, 13, 22, 0.65); border: 1px solid var(--border-subtle);
+      border-radius: 12px; overflow: hidden;
+    }
+    .hist-head {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      padding: 11px 13px; cursor: pointer;
+    }
+    .hist-head:hover { background: rgba(255,255,255,0.02); }
+    .hist-body {
+      padding: 10px 13px 12px; border-top: 1px solid var(--border-subtle);
+      font-size: 12px; color: var(--text-secondary); display: flex; flex-direction: column; gap: 6px;
+    }
+
+    /* ==========================================================================
+       7. STICKY BOTTOM REST TIMER
+       ========================================================================== */
+    .rest-bar {
+      position: fixed; bottom: 0; left: 0; right: 0; z-index: 40;
+      background: rgba(17, 24, 39, 0.96);
+      backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+      border-top: 1px solid var(--border-subtle);
+      box-shadow: 0 -8px 28px rgba(0, 0, 0, 0.45);
+    }
+    .rest-bar.flash { animation: timerFlash 0.5s ease-in-out 4; }
+    .rest-progress { width: 100%; height: 4px; background: var(--border-subtle); }
+    .rest-progress-fill { height: 100%; background: linear-gradient(90deg, var(--emerald-light), var(--cyan)); transition: width 0.25s linear; }
+
+    .rest-inner { padding: 10px 14px 12px; max-width: 760px; margin: 0 auto; display: flex; flex-direction: column; gap: 8px; }
+    .rest-row1 { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+    .rest-clock { font-size: 28px; font-weight: 800; letter-spacing: -0.02em; }
+    .rest-controls { display: flex; align-items: center; gap: 6px; }
+    .rest-row2 { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .preset-pills { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; }
+    .preset-pills::-webkit-scrollbar { display: none; }
+    .preset-pill {
+      padding: 5px 10px; border-radius: 8px; font-size: 12px; font-weight: 700;
+      background: #1e293b; border: 1px solid var(--border-strong); color: var(--text-secondary);
+      flex-shrink: 0;
+    }
+    .preset-pill:hover { border-color: var(--emerald); color: var(--emerald-light); }
+
+    .auto-toggle { display: flex; align-items: center; gap: 5px; font-size: 11px; font-weight: 600; color: var(--text-muted); cursor: pointer; flex-shrink: 0; }
+    .auto-toggle input { width: 16px; height: 16px; accent-color: var(--emerald); }
+
+    /* ==========================================================================
+       8. MODALS & TOAST
+       ========================================================================== */
+    .modal-backdrop {
+      position: fixed; inset: 0; z-index: 60;
+      background: rgba(9, 13, 22, 0.82); backdrop-filter: blur(4px);
+      display: flex; align-items: center; justify-content: center; padding: 16px;
+    }
+    .modal-box {
+      background: var(--bg-card); border: 1px solid var(--border-strong);
+      border-radius: 16px; width: 100%; max-width: 440px; max-height: 86vh;
+      display: flex; flex-direction: column; overflow: hidden;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.6);
+    }
+    .modal-head {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 14px 18px; border-bottom: 1px solid var(--border-subtle);
+    }
+    .modal-body { padding: 16px 18px; overflow-y: auto; font-size: 13px; color: var(--text-secondary); display: flex; flex-direction: column; gap: 12px; }
+    .modal-foot { padding: 12px 18px; border-top: 1px solid var(--border-subtle); display: flex; justify-content: flex-end; gap: 8px; }
+
+    .toast {
+      position: fixed; top: 76px; left: 50%; transform: translateX(-50%);
+      z-index: 70; padding: 10px 16px; border-radius: 12px;
+      background: #064e3b; border: 1px solid var(--emerald); color: #ecfdf5;
+      font-size: 13px; font-weight: 700; box-shadow: 0 10px 28px rgba(0,0,0,0.45);
+      opacity: 0; pointer-events: none; transition: opacity 0.2s, transform 0.2s;
+    }
+    .toast.show { opacity: 1; transform: translateX(-50%) translateY(4px); }
+
+    @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.35; } }
+    @keyframes timerFlash {
+      0%, 100% { background: rgba(16, 185, 129, 0.22); }
+      50% { background: rgba(6, 182, 212, 0.32); }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- ==================== STICKY TOP HEADER ==================== -->
+  <header class="app-header">
+    <div class="container">
+      <div class="header-top">
+        <div class="brand">
+          <div class="brand-icon">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
+              <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon>
+            </svg>
+          </div>
+          <div style="min-width:0">
+            <div class="brand-title">Recomp Tracker Pro</div>
+            <div class="brand-sub">4-Day Recomp · Core &amp; Cardio</div>
+          </div>
+        </div>
+
+        <div class="header-actions">
+          <!-- 60-Min Session Cap Stopwatch -->
+          <div id="stopwatchBox" class="stopwatch-box" title="60-Minute Session Cap Stopwatch">
+            <button class="sw-toggle mono" onclick="toggleStopwatch()">
+              <span id="swDot" class="sw-dot"></span>
+              <span id="swDisplay">00:00</span>
+            </button>
+            <button class="sw-reset" onclick="resetStopwatch()" title="Reset Stopwatch" aria-label="Reset Stopwatch">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"></path>
+                <path d="M3 3v5h5"></path>
+              </svg>
+            </button>
+          </div>
+
+          <!-- Tempo ? Modal Button -->
+          <button class="tempo-btn" onclick="openModal('tempoModal')">
+            <span>Tempo</span>
+            <span class="tempo-q">?</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Horizontally Scrollable Navigation Tabs -->
+      <nav class="nav-pills" role="tablist" aria-label="Main Navigation">
+        <button id="nav-upperA" class="nav-pill" onclick="setTab('upperA')"><span class="pill-main">Upper A</span><span class="pill-sub">Mon</span></button>
+        <button id="nav-lowerA" class="nav-pill" onclick="setTab('lowerA')"><span class="pill-main">Lower A</span><span class="pill-sub">Tue</span></button>
+        <button id="nav-upperB" class="nav-pill" onclick="setTab('upperB')"><span class="pill-main">Upper B</span><span class="pill-sub">Thu</span></button>
+        <button id="nav-lowerB" class="nav-pill" onclick="setTab('lowerB')"><span class="pill-main">Lower B</span><span class="pill-sub">Fri</span></button>
+        <button id="nav-core" class="nav-pill" onclick="setTab('core')"><span class="pill-main">Core</span><span class="pill-sub">10m</span></button>
+        <button id="nav-cardio" class="nav-pill" onclick="setTab('cardio')"><span class="pill-main">Cardio</span><span class="pill-sub">Z2 / HIIT</span></button>
+        <button id="nav-history" class="nav-pill" onclick="setTab('history')"><span class="pill-main">History</span><span class="pill-sub">CSV / Log</span></button>
+      </nav>
+    </div>
+  </header>
+
+  <!-- ==================== MAIN CONTENT ==================== -->
+  <main class="container main-stack" id="appMain"></main>
+
+  <!-- ==================== STICKY BOTTOM REST TIMER ==================== -->
+  <div id="restBar" class="rest-bar">
+    <div class="rest-progress">
+      <div id="restProgressFill" class="rest-progress-fill" style="width:100%"></div>
+    </div>
+    <div class="rest-inner">
+      <div class="rest-row1">
+        <div style="display:flex;align-items:center;gap:10px;min-width:0">
+          <div id="restClock" class="rest-clock mono">01:30</div>
+          <div style="min-width:0">
+            <div id="restLabel" style="font-size:11px;font-weight:800;color:var(--emerald-light);text-transform:uppercase;letter-spacing:0.04em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Rest Timer</div>
+            <div id="restStatus" style="font-size:10px;color:var(--text-muted)">Ready</div>
+          </div>
+        </div>
+        <div class="rest-controls">
+          <button class="btn btn-sm btn-slate mono" onclick="adjustRest(-15)">-15s</button>
+          <button id="restPlayBtn" class="btn btn-emerald" style="min-width:74px" onclick="toggleRest()">Start</button>
+          <button class="btn btn-sm btn-slate mono" onclick="adjustRest(15)">+15s</button>
+          <button class="btn btn-sm btn-slate" onclick="resetRest()" title="Reset Timer" aria-label="Reset Timer">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>
+          </button>
+          <button id="muteBtn" class="btn btn-sm btn-slate" onclick="toggleMute()" title="Toggle Audio Chime" aria-label="Toggle Audio Chime"></button>
+        </div>
+      </div>
+      <div class="rest-row2">
+        <div class="preset-pills">
+          <button class="preset-pill mono" onclick="startRest(20, 'Superset Transition')">20s</button>
+          <button class="preset-pill mono" onclick="startRest(65, '65s Rest')">65s</button>
+          <button class="preset-pill mono" onclick="startRest(80, '80s Rest')">80s</button>
+          <button class="preset-pill mono" onclick="startRest(105, '105s Rest')">105s</button>
+          <button class="preset-pill mono" onclick="startRest(135, '135s Heavy Rest')">135s</button>
+        </div>
+        <label class="auto-toggle">
+          <input id="autoRestCheck" type="checkbox" onchange="toggleAutoRest(this.checked)" />
+          <span>Auto</span>
+        </label>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== TEMPO LEGEND MODAL ==================== -->
+  <div id="tempoModal" class="modal-backdrop hidden" onclick="if(event.target===this) closeModal('tempoModal')">
+    <div class="modal-box">
+      <div class="modal-head">
+        <div>
+          <div style="font-size:15px;font-weight:800">Tempo Legend</div>
+          <div style="font-size:11px;color:var(--text-muted)">4-Digit Rep Cadence (Seconds)</div>
+        </div>
+        <button class="btn btn-sm btn-slate" onclick="closeModal('tempoModal')">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="form-grid-2">
+          <div style="padding:10px;border-radius:10px;background:var(--bg-input);border:1px solid var(--border-subtle)">
+            <div class="mono" style="font-weight:800;color:var(--cyan-light)">1st — Eccentric</div>
+            <div style="font-size:11px;color:var(--text-muted);margin-top:2px">Lowering / stretching phase</div>
+          </div>
+          <div style="padding:10px;border-radius:10px;background:var(--bg-input);border:1px solid var(--border-subtle)">
+            <div class="mono" style="font-weight:800;color:var(--amber-light)">2nd — Bottom Pause</div>
+            <div style="font-size:11px;color:var(--text-muted);margin-top:2px">Hold at stretch (no bounce)</div>
+          </div>
+          <div style="padding:10px;border-radius:10px;background:var(--bg-input);border:1px solid var(--border-subtle)">
+            <div class="mono" style="font-weight:800;color:var(--emerald-light)">3rd — Concentric</div>
+            <div style="font-size:11px;color:var(--text-muted);margin-top:2px">Lifting (<span class="mono" style="color:#fff">X</span> = explosive)</div>
+          </div>
+          <div style="padding:10px;border-radius:10px;background:var(--bg-input);border:1px solid var(--border-subtle)">
+            <div class="mono" style="font-weight:800;color:#fff">4th — Top Pause</div>
+            <div style="font-size:11px;color:var(--text-muted);margin-top:2px">Hold at lockout / squeeze</div>
+          </div>
+        </div>
+
+        <div style="display:flex;flex-direction:column;gap:8px;margin-top:4px">
+          <div style="display:flex;gap:8px;align-items:flex-start"><span class="badge badge-cyan mono">2-0-1-0</span><span><strong>Standard Upper &amp; Isolations:</strong> 2s controlled lower, smooth reversal, 1s lift.</span></div>
+          <div style="display:flex;gap:8px;align-items:flex-start"><span class="badge badge-cyan mono">3-0-1-0</span><span><strong>Leg Compounds &amp; Curls:</strong> 3s deep eccentric stretch, 1s strong drive.</span></div>
+          <div style="display:flex;gap:8px;align-items:flex-start"><span class="badge badge-emerald mono">2-0-X-0</span><span><strong>Phase 3 Strength &amp; Density:</strong> 2s lower, explosive controlled drive (<span class="mono">X</span>).</span></div>
+          <div style="display:flex;gap:8px;align-items:flex-start"><span class="badge badge-emerald mono">2-1-1-0</span><span><strong>Leg Extension:</strong> 2s lower, 1s controlled pause at stretch, 1s lift.</span></div>
+          <div style="display:flex;gap:8px;align-items:flex-start"><span class="badge badge-amber mono">2-2-1-0</span><span><strong>Calf Raises:</strong> 2s lower, 2s full bottom stretch (kills tendon bounce), 1s lift.</span></div>
+        </div>
+      </div>
+      <div class="modal-foot">
+        <button class="btn btn-emerald" onclick="closeModal('tempoModal')">Got It</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== TOAST NOTIFICATION ==================== -->
+  <div id="toast" class="toast"></div>
+
+  <!-- Hidden File Input for JSON Restore -->
+  <input id="jsonFileInput" type="file" accept=".json,application/json" class="hidden" onchange="handleJsonRestore(event)" />
+
+  <!-- ==================== APPLICATION SCRIPT ==================== -->
+  <script>
+    /* ==========================================================================
+       1. DROPDOWN OPTION BUILDERS (STRICTLY NATIVE <SELECT>, 5 LB INCREMENTS)
+       ========================================================================== */
+    function makeRange(min, max, step) {
+      const out = [];
+      for (let v = min; v <= max; v += step) out.push(v);
+      return out;
+    }
+
+    const WEIGHT_POOLS = {
+      db: makeRange(5, 120, 5),
+      upperMachine: makeRange(10, 300, 5),
+      legMachine: makeRange(20, 300, 5),
+      legPress: makeRange(20, 600, 5),
+      core: makeRange(0, 150, 5)
+    };
+    const REP_POOL = makeRange(1, 30, 1);
+    const HOLD_POOL = makeRange(15, 120, 5);
+    const Z2_MODALITIES = ['Incline Treadmill Walk', 'Stationary Bike', 'Elliptical', 'Rowing', 'Brisk Walk'];
+    const Z2_DURATIONS = makeRange(10, 60, 5);
+    const Z2_RPES = ['RPE 4 - Very Easy', 'RPE 5 - Conversational', 'RPE 6 - Steady Zone 2', 'RPE 7 - Brisk Aerobic'];
+    const HIIT_WORK = makeRange(15, 60, 5);
+    const HIIT_REST = makeRange(30, 90, 15);
+    const HIIT_ROUNDS = makeRange(4, 12, 1);
+
+    function optWeights(poolKey, selected) {
+      const list = WEIGHT_POOLS[poolKey] || WEIGHT_POOLS.db;
+      const s = String(selected ?? '');
+      let h = `<option value="" ${s === '' ? 'selected' : ''}>--</option>`;
+      for (let i = 0; i < list.length; i++) {
+        const v = String(list[i]);
+        const label = (poolKey === 'core' && list[i] === 0) ? 'BW' : `${v} lb`;
+        h += `<option value="${v}" ${s === v ? 'selected' : ''}>${label}</option>`;
+      }
+      return h;
+    }
+
+    function optReps(selected) {
+      const s = String(selected ?? '');
+      let h = `<option value="" ${s === '' ? 'selected' : ''}>--</option>`;
+      for (let i = 0; i < REP_POOL.length; i++) {
+        const v = String(REP_POOL[i]);
+        h += `<option value="${v}" ${s === v ? 'selected' : ''}>${v}</option>`;
+      }
+      return h;
+    }
+
+    function optHolds(selected) {
+      const s = String(selected ?? '');
+      let h = `<option value="" ${s === '' ? 'selected' : ''}>--</option>`;
+      for (let i = 0; i < HOLD_POOL.length; i++) {
+        const v = String(HOLD_POOL[i]);
+        h += `<option value="${v}" ${s === v ? 'selected' : ''}>${v}s</option>`;
+      }
+      return h;
+    }
+
+    /* ==========================================================================
+       2. PHASES & WORKOUT DEFINITIONS (FULLY HEALED WRIST, ACCELERATED PHASE 1)
+       ========================================================================== */
+    const PHASES = {
+      1: {
+        id: 1,
+        short: 'Phase 1',
+        sub: 'Wks 1–2 Primer',
+        name: 'Re-Entry Primer (Wks 1–2 · Fast Ramp)',
+        banner: 'Accelerated 2-week ramp: shake off layoff rust, keep 1–2 reps in reserve, then jump into Phase 2.',
+        upperCompReps: '12–15',
+        lowerCompReps: '10–14',
+        isoReps: '12–15',
+        upperTempo: '2-0-1-0',
+        legCompTempo: '3-0-1-0',
+        compRir: '2 (Wk 1) → 1–2 (Wk 2)',
+        isoRir: '1–2'
+      },
+      2: {
+        id: 2,
+        short: 'Phase 2',
+        sub: 'Wks 3–6 Hypertrophy',
+        name: 'Hypertrophy (Wks 3–6)',
+        banner: 'Core muscle-building block: push compounds to 1–2 RIR and isolations to 0–1 RIR with progressive overload.',
+        upperCompReps: '8–12',
+        lowerCompReps: '8–12',
+        isoReps: '10–15',
+        upperTempo: '2-0-1-0',
+        legCompTempo: '3-0-1-0',
+        compRir: '1–2',
+        isoRir: '0–1'
+      },
+      3: {
+        id: 3,
+        short: 'Phase 3',
+        sub: 'Wks 7–10 Strength',
+        name: 'Strength & Density (Wks 7–10)',
+        banner: 'Heavy strength & density consolidation: drive concentrics explosively (2-0-X-0) and chase new top-set PRs.',
+        upperCompReps: '6–10',
+        lowerCompReps: '6–10',
+        isoReps: '8–12',
+        upperTempo: '2-0-X-0',
+        legCompTempo: '2-0-X-0',
+        compRir: '0–1',
+        isoRir: '0–1'
+      }
+    };
+
+    const LIFTING_DAYS = {
+      upperA: {
+        id: 'upperA',
+        label: 'Upper A',
+        day: 'Monday',
+        focus: 'Horizontal Push / Pull & Arms',
+        estTime: '~45 min',
+        hasModeToggle: true,
+        modes: {
+          gym: [
+            {
+              type: 'superset', title: 'Superset 1', rest: 105,
+              exercises: [
+                { id: 'ua_g_1a', order: '1A', name: 'Machine Chest Press', sets: 4, kind: 'upperComp', pool: 'upperMachine', cue: 'Set seat so handles align with mid-chest; retract shoulder blades and press smoothly.' },
+                { id: 'ua_g_1b', order: '1B', name: 'Chest-Supported Machine Row', sets: 4, kind: 'upperComp', pool: 'upperMachine', cue: 'Keep chest glued to pad; drive elbows back and squeeze shoulder blades together.' }
+              ]
+            },
+            {
+              type: 'superset', title: 'Superset 2', rest: 95,
+              exercises: [
+                { id: 'ua_g_2a', order: '2A', name: 'Incline Machine Press', sets: 3, kind: 'upperComp', pool: 'upperMachine', cue: 'Target upper pecs; full controlled stretch at the bottom without bouncing the stack.' },
+                { id: 'ua_g_2b', order: '2B', name: 'Seated Cable Row', sets: 3, kind: 'upperComp', pool: 'upperMachine', cue: 'Tall torso; pull handle toward lower ribs and control the forward stretch.' }
+              ]
+            },
+            {
+              type: 'superset', title: 'Superset 3', rest: 85,
+              exercises: [
+                { id: 'ua_g_3a', order: '3A', name: 'Overhead Cable Triceps Extension', sets: 3, kind: 'iso', pool: 'upperMachine', cue: 'Deep stretch behind head to bias the long head; keep elbows pointing forward.' },
+                { id: 'ua_g_3b', order: '3B', name: 'Machine/Cable Preacher Curl', sets: 3, kind: 'iso', pool: 'upperMachine', cue: 'Lock upper arms onto pad; lower all the way into a full stretch without swinging.' }
+              ]
+            },
+            {
+              type: 'straight', title: 'Exercise 4', rest: 65,
+              exercises: [
+                { id: 'ua_g_4', order: '4', name: 'Cable or DB Lateral Raise', sets: 4, kind: 'iso', pool: 'upperMachine', cue: 'Raise in a 30° scapular plane to shoulder height; lead with elbows, not traps.' }
+              ]
+            }
+          ],
+          home: [
+            {
+              type: 'superset', title: 'Superset 1', rest: 105,
+              exercises: [
+                { id: 'ua_h_1a', order: '1A', name: 'Flat DB Bench Press', sets: 4, kind: 'upperComp', pool: 'db', cue: 'Feet planted, slight arch; lower dumbbells to chest level with elbows at ~45°.' },
+                { id: 'ua_h_1b', order: '1B', name: 'Chest-Supported DB Row', sets: 4, kind: 'upperComp', pool: 'db', cue: '30° incline bench; pull elbows toward hips for a clean, strict back contraction.' }
+              ]
+            },
+            {
+              type: 'superset', title: 'Superset 2', rest: 95,
+              exercises: [
+                { id: 'ua_h_2a', order: '2A', name: '30° Incline DB Bench Press', sets: 3, kind: 'upperComp', pool: 'db', cue: 'Exact 30° bench angle for upper chest; control the descent into a deep stretch.' },
+                { id: 'ua_h_2b', order: '2B', name: 'Chest-Supported High DB Row', sets: 3, kind: 'upperComp', pool: 'db', cue: 'Flare elbows ~45–60° to hit upper back, rhomboids, and rear delts.' }
+              ]
+            },
+            {
+              type: 'superset', title: 'Superset 3', rest: 85,
+              exercises: [
+                { id: 'ua_h_3a', order: '3A', name: 'Seated Overhead DB Triceps Extension', sets: 3, kind: 'iso', pool: 'db', cue: 'Lower dumbbell deeply behind head; extend smoothly without flaring elbows wide.' },
+                { id: 'ua_h_3b', order: '3B', name: 'Incline Bench DB Preacher Curl', sets: 3, kind: 'iso', pool: 'db', cue: 'Brace upper arm against 45° backrest; strict tempo with zero shoulder momentum.' }
+              ]
+            },
+            {
+              type: 'straight', title: 'Exercise 4', rest: 65,
+              exercises: [
+                { id: 'ua_h_4', order: '4', name: 'Standing DB Lateral Raise', sets: 4, kind: 'iso', pool: 'db', cue: 'Slight forward lean; sweep dumbbells out in the scapular plane to shoulder height.' }
+              ]
+            }
+          ]
+        }
+      },
+
+      lowerA: {
+        id: 'lowerA',
+        label: 'Lower A',
+        day: 'Tuesday',
+        focus: '45° Leg Press, Combo Curl/Ext & B-Stance RDL',
+        estTime: '~46 min',
+        hasModeToggle: false,
+        blocks: [
+          {
+            type: 'straight', title: 'Exercise 1', rest: 135,
+            exercises: [
+              { id: 'la_1', order: '1', name: '45° Leg Press (Mid/Low Stance)', sets: 4, kind: 'lowerComp', pool: 'legPress', cue: 'Hip-width stance; descend to ≥90° knee flexion without lower back peeling off the pad.' }
+            ]
+          },
+          {
+            type: 'straight', title: 'Exercise 2', rest: 80,
+            exercises: [
+              { id: 'la_2', order: '2', name: 'Seated Leg Curl Machine', sets: 4, kind: 'legCurl', pool: 'legMachine', cue: 'Lock thigh pad snugly; full knee-extension stretch on every rep.' }
+            ]
+          },
+          {
+            type: 'straight', title: 'Exercise 3', rest: 80,
+            exercises: [
+              { id: 'la_3', order: '3', name: 'Seated Leg Extension Machine', sets: 4, kind: 'iso', tempoFixed: '2-1-1-0', pool: 'legMachine', cue: 'Control the lowering phase into a deep bottom stretch; brief 1s pause before extending.' }
+            ]
+          },
+          {
+            type: 'straight', title: 'Exercise 4', rest: 75,
+            exercises: [
+              { id: 'la_4', order: '4', name: 'B-Stance Dumbbell RDL', sets: 4, setsLabel: '4 sets/leg', kind: 'lowerComp', pool: 'db', cue: 'Kickstand back foot lightly; push hips straight back with soft knee bend for a deep hamstring/glute stretch.' }
+            ]
+          },
+          {
+            type: 'straight', title: 'Exercise 5', rest: 65,
+            exercises: [
+              { id: 'la_5', order: '5', name: 'Leg Press Straight-Leg Calf Raise', sets: 4, kind: 'iso', tempoFixed: '2-2-1-0', pool: 'legPress', cue: 'Balls of feet on bottom edge of sled, knees straight; 2s pause in full bottom stretch.' }
+            ]
+          }
+        ]
+      },
+
+      upperB: {
+        id: 'upperB',
+        label: 'Upper B',
+        day: 'Thursday',
+        focus: 'Incline / Vertical Push & Back',
+        estTime: '~48 min',
+        hasModeToggle: true,
+        modes: {
+          gym: [
+            {
+              type: 'superset', title: 'Superset 1', rest: 105,
+              exercises: [
+                { id: 'ub_g_1a', order: '1A', name: 'Incline Machine Press', sets: 4, kind: 'upperComp', pool: 'upperMachine', cue: 'Drive smoothly through upper chest; keep shoulders depressed away from ears.' },
+                { id: 'ub_g_1b', order: '1B', name: 'Lat Pulldown', sets: 4, kind: 'upperComp', pool: 'upperMachine', cue: 'Full overhead lat stretch; pull elbows down toward ribs with a slight lean back.' }
+              ]
+            },
+            {
+              type: 'superset', title: 'Superset 2', rest: 95,
+              exercises: [
+                { id: 'ub_g_2a', order: '2A', name: 'Machine Shoulder Press', sets: 3, kind: 'upperComp', pool: 'upperMachine', cue: 'Full controlled range to ear level; press overhead without overarching lower back.' },
+                { id: 'ub_g_2b', order: '2B', name: 'Single-Arm Cable/Iso-Lateral Row', sets: 3, setsLabel: '3 sets/arm', kind: 'upperComp', pool: 'upperMachine', cue: 'Brace torso solidly; pull elbow in a tight arc toward your hip.' }
+              ]
+            },
+            {
+              type: 'superset', title: 'Superset 3', rest: 85,
+              exercises: [
+                { id: 'ub_g_3a', order: '3A', name: 'Supinated EZ-Bar or Cable Curl', sets: 3, kind: 'iso', pool: 'upperMachine', cue: 'Pin elbows at sides; curl smoothly and control the full eccentric.' },
+                { id: 'ub_g_3b', order: '3B', name: 'Overhead Cable Extension / Rope Pushdown', sets: 3, kind: 'iso', pool: 'upperMachine', cue: 'Lock elbows in place and achieve full triceps lockout on every rep.' }
+              ]
+            },
+            {
+              type: 'superset', title: 'Superset 4', rest: 70,
+              exercises: [
+                { id: 'ub_g_4a', order: '4A', name: 'Machine/DB Lateral Raise', sets: 4, kind: 'iso', pool: 'upperMachine', cue: 'Constant tension; raise smoothly to shoulder height without shrugging.' },
+                { id: 'ub_g_4b', order: '4B', name: 'Reverse Pec Deck / Rear-Delt Fly', sets: 4, kind: 'iso', pool: 'upperMachine', cue: 'Sweep arms wide with soft elbows; focus on rear delts rather than squeezing traps.' }
+              ]
+            }
+          ],
+          home: [
+            {
+              type: 'superset', title: 'Superset 1', rest: 105,
+              exercises: [
+                { id: 'ub_h_1a', order: '1A', name: '30° Incline DB Bench Press', sets: 4, kind: 'upperComp', pool: 'db', cue: 'Control the descent to upper chest; drive smoothly without clanking dumbbells.' },
+                { id: 'ub_h_1b', order: '1B', name: 'Single-Arm Bench-Supported DB Row', sets: 4, setsLabel: '4 sets/arm', kind: 'upperComp', pool: 'db', cue: 'Keep spine neutral; pull dumbbell back toward your hip pocket.' }
+              ]
+            },
+            {
+              type: 'superset', title: 'Superset 2', rest: 95,
+              exercises: [
+                { id: 'ub_h_2a', order: '2A', name: 'Seated DB Shoulder Press (60–75°)', sets: 3, kind: 'upperComp', pool: 'db', cue: 'Slightly angled bench keeps shoulders comfortable; press vertically with control.' },
+                { id: 'ub_h_2b', order: '2B', name: 'Chest-Supported Lat-Biased DB Row', sets: 3, kind: 'upperComp', pool: 'db', cue: '30° bench; keep elbows tucked close to sides and sweep toward hips.' }
+              ]
+            },
+            {
+              type: 'superset', title: 'Superset 3', rest: 85,
+              exercises: [
+                { id: 'ub_h_3a', order: '3A', name: 'Supinated DB Curl', sets: 3, kind: 'iso', pool: 'db', cue: 'Palms up throughout; avoid swinging torso and lower with control.' },
+                { id: 'ub_h_3b', order: '3B', name: 'Seated Overhead DB Triceps Extension', sets: 3, kind: 'iso', pool: 'db', cue: 'Deep stretch behind head; keep upper arms vertical.' }
+              ]
+            },
+            {
+              type: 'superset', title: 'Superset 4', rest: 70,
+              exercises: [
+                { id: 'ub_h_4a', order: '4A', name: 'Standing DB Lateral Raise', sets: 4, kind: 'iso', pool: 'db', cue: 'Raise in 30° scapular plane to shoulder height.' },
+                { id: 'ub_h_4b', order: '4B', name: 'Chest-Supported DB Rear-Delt Fly', sets: 4, kind: 'iso', pool: 'db', cue: '30° bench; sweep wide with soft elbows, stopping before upper traps take over.' }
+              ]
+            }
+          ]
+        }
+      },
+
+      lowerB: {
+        id: 'lowerB',
+        label: 'Lower B',
+        day: 'Friday',
+        focus: 'Split-Pad Leg Press, Combo Curl/Ext & Posterior Chain',
+        estTime: '~47 min',
+        hasModeToggle: false,
+        blocks: [
+          {
+            type: 'straight', title: 'Exercise 1', rest: 90,
+            exercises: [
+              { id: 'lb_1', order: '1', name: 'Unilateral Leg Press (Split-Pad / Iso-Lateral)', sets: 4, setsLabel: '4 sets/leg', kind: 'lowerComp', pool: 'legPress', cue: 'Load both sides equally, plant non-working foot flat on floor, keep hips anchored and knee tracking over toes.' }
+            ]
+          },
+          {
+            type: 'straight', title: 'Exercise 2', rest: 80,
+            exercises: [
+              { id: 'lb_2', order: '2', name: 'Seated Leg Curl Machine', sets: 4, kind: 'legCurl', pool: 'legMachine', cue: 'Prioritize full knee-extension stretch on every rep.' }
+            ]
+          },
+          {
+            type: 'straight', title: 'Exercise 3', rest: 80,
+            exercises: [
+              { id: 'lb_3', order: '3', name: 'Seated Leg Extension Machine', sets: 4, kind: 'iso', tempoFixed: '2-1-1-0', pool: 'legMachine', cue: 'Straight sets to avoid re-pinning the combo machine; controlled 1s pause at bottom.' }
+            ]
+          },
+          {
+            type: 'straight', title: 'Exercise 4', rest: 90,
+            exercises: [
+              {
+                id: 'lb_4', order: '4', toggleKey: 'lb4Mode',
+                variants: {
+                  default: {
+                    id: 'lb_4_legpress', shortLabel: 'High-Stance Leg Press', name: 'High-Stance Leg Press',
+                    sets: 4, setsLabel: '4 sets', kind: 'lowerComp', pool: 'legPress', rest: 90,
+                    cue: 'Feet high and slightly wide on sled to maximize hip flexion for glutes and hamstrings.'
+                  },
+                  alt: {
+                    id: 'lb_4_rdl', shortLabel: 'B-Stance DB RDL', name: 'B-Stance DB RDL',
+                    sets: 4, setsLabel: '4 sets/leg', kind: 'lowerComp', pool: 'db', rest: 75,
+                    cue: 'Kickstand back foot lightly; hinge hips straight back for a deep hamstring/glute stretch.'
+                  }
+                }
+              }
+            ]
+          },
+          {
+            type: 'straight', title: 'Exercise 5', rest: 65,
+            exercises: [
+              { id: 'lb_5', order: '5', name: 'Leg Press Straight-Leg Calf Raise', sets: 4, kind: 'iso', tempoFixed: '2-2-1-0', pool: 'legPress', cue: 'Straight knees throughout; pause 2s in the full bottom stretch.' }
+            ]
+          }
+        ]
+      }
+    };
+
+    const CORE_MODES = {
+      gym: {
+        label: 'Core A (Gym · 10m)',
+        exercises: [
+          { id: 'core_g_1', order: '1', name: 'Cable Rope Crunch', sets: 3, type: 'weighted', target: '12–15 reps', rest: 45, cue: 'Flex spine rib-to-pelvis; keep hips stationary so abs do the work.' },
+          { id: 'core_g_2', order: '2', name: "Hanging / Captain's Chair Knee Raise", sets: 3, type: 'weighted', target: '10–15 reps', rest: 45, cue: 'Curl pelvis upward at the top of each rep; avoid swinging.' },
+          { id: 'core_g_3', order: '3', name: 'Cable Pallof Press', sets: 3, type: 'weighted', target: '12 / side', rest: 45, cue: 'Press straight out from sternum and resist cable rotation for a 2s hold.' }
+        ]
+      },
+      home: {
+        label: 'Core B (Home · 10m)',
+        exercises: [
+          { id: 'core_h_1', order: '1', name: 'Dead Bug', sets: 3, type: 'reps', target: '10 / side', rest: 45, cue: 'Glue lower back into the floor as opposite arm and leg extend slowly.' },
+          { id: 'core_h_2', order: '2', name: 'Forearm / Hollow Plank', sets: 3, type: 'hold', defaultHold: 45, target: '30–60s hold', rest: 45, cue: 'Squeeze glutes, brace abs tightly, and keep a straight line from shoulders to heels.' },
+          { id: 'core_h_3', order: '3', name: 'Side Plank', sets: 3, type: 'hold', defaultHold: 30, target: '30–45s / side', rest: 30, cue: 'Stack shoulders and hips; keep ribcage braced without sagging.' }
+        ]
+      }
+    };
+
+    /* ==========================================================================
+       3. STATE MANAGEMENT & LOCALSTORAGE (recomp_pro_v2)
+       ========================================================================== */
+    const STORAGE_KEY = 'recomp_pro_v2';
+
+    let state = {
+      tab: 'upperA',
+      phase: 1,
+      upperMode: 'gym',
+      coreMode: 'gym',
+      lb4Mode: 'default',
+      warmupOpen: true,
+      muted: false,
+      autoRest: true,
+      warmups: {},          // dayId -> { r1: bool, r2: bool }
+      drafts: {},           // exId -> [{ weight, reps, hold, done }]
+      history: [],          // [{ id, date, type, workout, phase, mode, durationMin, entries: [...] }]
+      selectedHistEx: '',
+      expandedHistIds: {},
+      z2: { modality: Z2_MODALITIES[0], duration: 25, rpe: Z2_RPES[1] },
+      hiit: { work: 30, rest: 60, rounds: 6 }
+    };
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          state = {
+            ...state,
+            ...parsed,
+            z2: { ...state.z2, ...(parsed.z2 || {}) },
+            hiit: { ...state.hiit, ...(parsed.hiit || {}) }
+          };
+        }
+      } catch (e) { console.warn('Load state error:', e); }
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (e) { console.warn('Save state error:', e); }
+    }
+
+    function resolveEx(ex) {
+      if (!ex.variants) return ex;
+      const m = state[ex.toggleKey] || 'default';
+      return { ...ex, ...ex.variants[m], activeVariant: m };
+    }
+
+    function getDayBlocks(dayObj) {
+      return dayObj.hasModeToggle ? dayObj.modes[state.upperMode] : dayObj.blocks;
+    }
+
+    function getDraft(exId, sets, defaultHold = '') {
+      if (!state.drafts[exId] || state.drafts[exId].length !== sets) {
+        state.drafts[exId] = Array.from({ length: sets }, (_, i) => {
+          const prev = state.drafts[exId] && state.drafts[exId][i];
+          return prev || { weight: '', reps: '', hold: defaultHold ? String(defaultHold) : '', done: false };
+        });
+      }
+      return state.drafts[exId];
+    }
+
+    function getWarmup(dayId) {
+      if (!state.warmups[dayId]) state.warmups[dayId] = { r1: false, r2: false };
+      return state.warmups[dayId];
+    }
+
+    function getExPrescription(ex) {
+      const p = PHASES[state.phase];
+      let reps = p.isoReps;
+      let tempo = ex.tempoFixed || p.upperTempo;
+      let rir = p.isoRir;
+
+      if (ex.kind === 'upperComp') {
+        reps = p.upperCompReps;
+        tempo = ex.tempoFixed || p.upperTempo;
+        rir = p.compRir;
+      } else if (ex.kind === 'lowerComp') {
+        reps = p.lowerCompReps;
+        tempo = ex.tempoFixed || p.legCompTempo;
+        rir = p.compRir;
+      } else if (ex.kind === 'legCurl') {
+        reps = p.isoReps;
+        tempo = ex.tempoFixed || p.legCompTempo;
+        rir = p.isoRir;
+      }
+      return { reps, tempo, rir };
+    }
+
+    function getLastSessionSummary(exName) {
+      for (let i = 0; i < state.history.length; i++) {
+        const sess = state.history[i];
+        if (!sess.entries) continue;
+        const matches = sess.entries.filter(e => e.exercise === exName);
+        if (matches.length > 0) {
+          // Find top set by weight then reps
+          let best = matches[0];
+          matches.forEach(m => {
+            const bw = parseFloat(best.weight) || 0;
+            const mw = parseFloat(m.weight) || 0;
+            const br = parseFloat(best.reps) || 0;
+            const mr = parseFloat(m.reps) || 0;
+            if (mw > bw || (mw === bw && mr > br)) best = m;
+          });
+          if (best.hold) return `Last: ${best.hold}s`;
+          if (best.weight !== '' && best.weight !== undefined) {
+            const wLabel = best.weight === '0' ? 'BW' : `${best.weight} lb`;
+            return `Last: ${wLabel} × ${best.reps || '?'}`;
+          }
+          if (best.reps) return `Last: ${best.reps} reps`;
+        }
+      }
+      return null;
+    }
+
+    /* ==========================================================================
+       4. WEB AUDIO API (OFFLINE CHIMES & HIIT 3-2-1 BEEPS)
+       ========================================================================== */
+    let audioCtx = null;
+    function playTone(freq, dur = 0.16, vol = 0.22, delay = 0) {
+      if (state.muted) return;
+      try {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (!audioCtx) audioCtx = new AC();
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+        const t = audioCtx.currentTime + delay;
+        const osc = audioCtx.createOscillator();
+        const g = audioCtx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(freq, t);
+        g.gain.setValueAtTime(0.001, t);
+        g.gain.exponentialRampToValueAtTime(vol, t + 0.02);
+        g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+        osc.connect(g); g.connect(audioCtx.destination);
+        osc.start(t); osc.stop(t + dur + 0.02);
+      } catch (e) {}
+    }
+    function playChime() { playTone(880, 0.32, 0.22, 0); playTone(1174.66, 0.42, 0.24, 0.14); }
+    function playHiitBeep() { playTone(660, 0.11, 0.20, 0); }
+    function playHiitSwitch(toWork) {
+      if (toWork) { playTone(1046.5, 0.25, 0.24, 0); playTone(1318.5, 0.32, 0.24, 0.11); }
+      else { playTone(587.33, 0.32, 0.22, 0); }
+    }
+
+    /* ==========================================================================
+       5. STOPWATCH (60-MIN CAP) & STICKY REST TIMER
+       ========================================================================== */
+    let swSec = 0, swRun = false, swInt = null;
+    function fmtTime(sec) {
+      const s = Math.max(0, Math.floor(sec));
+      return `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
+    }
+    function updateSwUI() {
+      document.getElementById('swDisplay').textContent = fmtTime(swSec);
+      const box = document.getElementById('stopwatchBox');
+      const dot = document.getElementById('swDot');
+      box.className = 'stopwatch-box' + (swSec >= 3600 ? ' warn-red' : swSec >= 3000 ? ' warn-amber' : '');
+      dot.className = 'sw-dot' + (swRun ? ' running' : '');
+    }
+    function toggleStopwatch() {
+      swRun = !swRun;
+      if (swRun) { swInt = setInterval(() => { swSec++; updateSwUI(); }, 1000); }
+      else clearInterval(swInt);
+      updateSwUI();
+    }
+    function resetStopwatch() {
+      clearInterval(swInt); swRun = false; swSec = 0; updateSwUI();
+    }
+
+    let rTotal = 90, rRem = 90, rRun = false, rInt = null, rLabel = 'Rest Timer';
+    function updateRestUI() {
+      document.getElementById('restClock').textContent = fmtTime(rRem);
+      document.getElementById('restLabel').textContent = rLabel;
+      document.getElementById('restStatus').textContent = rRun ? 'Counting down...' : (rRem === 0 ? 'Complete!' : 'Ready');
+      document.getElementById('restProgressFill').style.width = `${rTotal > 0 ? (rRem / rTotal) * 100 : 0}%`;
+      const btn = document.getElementById('restPlayBtn');
+      btn.textContent = rRun ? 'Pause' : (rRem === 0 ? 'Restart' : 'Start');
+      btn.style.background = rRun ? 'var(--amber-light)' : 'var(--emerald)';
+    }
+    function startRest(sec, label = 'Rest Timer') {
+      clearInterval(rInt);
+      rTotal = sec; rRem = sec; rLabel = label; rRun = true;
+      document.getElementById('restBar').classList.remove('flash');
+      updateRestUI();
+      rInt = setInterval(() => {
+        if (rRem > 0) {
+          rRem--; updateRestUI();
+          if (rRem === 0) {
+            clearInterval(rInt); rRun = false; updateRestUI(); playChime();
+            const bar = document.getElementById('restBar');
+            bar.classList.remove('flash'); void bar.offsetWidth; bar.classList.add('flash');
+          }
+        }
+      }, 1000);
+    }
+    function toggleRest() {
+      if (rRun) { clearInterval(rInt); rRun = false; updateRestUI(); }
+      else { if (rRem === 0) rRem = rTotal; startRest(rRem, rLabel); }
+    }
+    function resetRest() {
+      clearInterval(rInt); rRun = false; rRem = rTotal;
+      document.getElementById('restBar').classList.remove('flash');
+      updateRestUI();
+    }
+    function adjustRest(d) {
+      rRem = Math.max(0, rRem + d);
+      if (rRem > rTotal) rTotal = rRem;
+      updateRestUI();
+    }
+    function toggleMute() { state.muted = !state.muted; saveState(); renderMuteBtn(); }
+    function toggleAutoRest(val) { state.autoRest = val; saveState(); }
+    function renderMuteBtn() {
+      const b = document.getElementById('muteBtn');
+      b.innerHTML = state.muted
+        ? '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#64748b" stroke-width="2.2"><path d="M11 5L6 9H2v6h4l5 4V5z"/><line x1="23" y1="9" x2="17" y2="15"/><line x1="17" y1="9" x2="23" y2="15"/></svg>'
+        : '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#34d399" stroke-width="2.2"><path d="M11 5L6 9H2v6h4l5 4V5z"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>';
+    }
+
+    /* ==========================================================================
+       6. HIIT INTERVAL TIMER
+       ========================================================================== */
+    let hiit = { phase: 'READY', round: 1, rem: 30, run: false, int: null };
+    function syncHiitIdle() { if (hiit.phase === 'READY') hiit.rem = state.hiit.work; }
+    function setHiitCfg(k, v) {
+      state.hiit[k] = parseInt(v, 10); saveState();
+      if (!hiit.run) { hiit.phase = 'READY'; hiit.round = 1; hiit.rem = state.hiit.work; }
+      renderMain();
+    }
+    function toggleHiit() {
+      if (hiit.run) { clearInterval(hiit.int); hiit.run = false; updateHiitDOM(); return; }
+      if (hiit.phase === 'READY' || hiit.phase === 'COMPLETE') {
+        hiit.phase = 'WORK'; hiit.round = 1; hiit.rem = state.hiit.work;
+        playHiitSwitch(true);
+      }
+      hiit.run = true;
+      hiit.int = setInterval(() => {
+        if (hiit.rem > 1) {
+          hiit.rem--;
+          if (hiit.rem <= 3 && hiit.rem >= 1) playHiitBeep();
+        } else if (hiit.phase === 'WORK') {
+          if (hiit.round >= state.hiit.rounds) {
+            clearInterval(hiit.int); hiit.run = false; hiit.phase = 'COMPLETE'; hiit.rem = 0; playChime();
+          } else {
+            hiit.phase = 'RECOVER'; hiit.rem = state.hiit.rest; playHiitSwitch(false);
+          }
+        } else if (hiit.phase === 'RECOVER') {
+          hiit.round++; hiit.phase = 'WORK'; hiit.rem = state.hiit.work; playHiitSwitch(true);
+        }
+        updateHiitDOM();
+      }, 1000);
+      updateHiitDOM();
+    }
+    function resetHiit() {
+      clearInterval(hiit.int); hiit.run = false; hiit.phase = 'READY'; hiit.round = 1; hiit.rem = state.hiit.work;
+      updateHiitDOM();
+    }
+    function updateHiitDOM() {
+      const box = document.getElementById('hiitBox');
+      if (!box) return;
+      box.className = 'hiit-display' + (hiit.phase === 'WORK' ? ' phase-work' : hiit.phase === 'RECOVER' ? ' phase-recover' : hiit.phase === 'COMPLETE' ? ' phase-complete' : '');
+      document.getElementById('hiitPill').textContent = hiit.phase;
+      document.getElementById('hiitClock').textContent = fmtTime(hiit.rem);
+      document.getElementById('hiitRound').textContent = `Round ${hiit.round} of ${state.hiit.rounds}`;
+      const btn = document.getElementById('hiitBtn');
+      btn.textContent = hiit.run ? 'Pause HIIT' : (hiit.phase === 'READY' || hiit.phase === 'COMPLETE' ? 'Start HIIT' : 'Resume HIIT');
+    }
+
+    /* ==========================================================================
+       7. USER ACTIONS, FINISH & SAVE, CSV / JSON EXPORT & IMPORT
+       ========================================================================== */
+    let toastTimer = null;
+    function showToast(msg) {
+      const t = document.getElementById('toast');
+      t.textContent = msg;
+      t.classList.add('show');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => t.classList.remove('show'), 2600);
+    }
+
+    function openModal(id) { document.getElementById(id).classList.remove('hidden'); }
+    function closeModal(id) { document.getElementById(id).classList.add('hidden'); }
+
+    function setTab(tab) { state.tab = tab; saveState(); renderAll(); }
+    function setPhase(p) { state.phase = p; saveState(); renderMain(); }
+    function setUpperMode(m) { state.upperMode = m; saveState(); renderMain(); }
+    function setCoreMode(m) { state.coreMode = m; saveState(); renderMain(); }
+    function setVariant(key, val) { state[key] = val; saveState(); renderMain(); }
+    function toggleWarmupOpen() { state.warmupOpen = !state.warmupOpen; saveState(); renderMain(); }
+    function toggleWarmupCheck(dayId, key) { const w = getWarmup(dayId); w[key] = !w[key]; saveState(); renderMain(); }
+
+    function updateDraft(exId, idx, field, val) {
+      if (!state.drafts[exId] || !state.drafts[exId][idx]) return;
+      state.drafts[exId][idx][field] = val;
+      saveState();
+    }
+
+    function toggleSetDone(exId, idx, autoRestSec, label) {
+      if (!state.drafts[exId] || !state.drafts[exId][idx]) return;
+      const nowDone = !state.drafts[exId][idx].done;
+      state.drafts[exId][idx].done = nowDone;
+      saveState();
+      if (nowDone && state.autoRest && autoRestSec) startRest(autoRestSec, label);
+      renderMain();
+    }
+
+    function finishLiftingWorkout(downloadCsv) {
+      const dayObj = LIFTING_DAYS[state.tab];
+      if (!dayObj) return;
+      const blocks = getDayBlocks(dayObj);
+      const entries = [];
+
+      blocks.forEach(b => {
+        b.exercises.forEach(rawEx => {
+          const ex = resolveEx(rawEx);
+          const draft = getDraft(ex.id, ex.sets);
+          draft.forEach((s, idx) => {
+            if (s.done) {
+              entries.push({
+                exercise: ex.name,
+                set: idx + 1,
+                weight: s.weight || '',
+                reps: s.reps || ''
+              });
+            }
+          });
+        });
+      });
+
+      if (entries.length === 0) {
+        showToast('Check off at least 1 set before saving.');
+        return;
+      }
+
+      const session = {
+        id: 'sess_' + Date.now(),
+        date: new Date().toISOString().slice(0, 10),
+        type: 'Lifting',
+        workout: dayObj.label,
+        phase: `Phase ${state.phase}`,
+        mode: dayObj.hasModeToggle ? (state.upperMode === 'gym' ? 'Gym Machines' : 'Home DBs') : 'Gym',
+        durationMin: swSec > 0 ? Math.max(1, Math.round(swSec / 60)) : '',
+        entries
+      };
+
+      state.history.unshift(session);
+
+      // Reset checkboxes & warmups, preserving weights for next week
+      state.warmups[dayObj.id] = { r1: false, r2: false };
+      blocks.forEach(b => {
+        b.exercises.forEach(rawEx => {
+          const ex = resolveEx(rawEx);
+          const draft = getDraft(ex.id, ex.sets);
+          state.drafts[ex.id] = draft.map(s => ({ ...s, done: false }));
+        });
+      });
+
+      resetStopwatch();
+      saveState();
+      renderMain();
+
+      if (downloadCsv) {
+        exportSessionsToCsv([session], `recomp_${dayObj.id}_${session.date}.csv`);
+        showToast(`Saved ${dayObj.label} & downloaded CSV!`);
+      } else {
+        showToast(`Saved ${dayObj.label} (${entries.length} sets) to History!`);
+      }
+    }
+
+    function finishCoreSession() {
+      const cfg = CORE_MODES[state.coreMode];
+      const entries = [];
+      cfg.exercises.forEach(ex => {
+        const draft = getDraft(ex.id, ex.sets, ex.defaultHold || '');
+        draft.forEach((s, idx) => {
+          if (s.done) {
+            entries.push({
+              exercise: ex.name,
+              set: idx + 1,
+              weight: ex.type === 'weighted' ? (s.weight || '0') : '',
+              reps: ex.type !== 'hold' ? (s.reps || '') : '',
+              hold: ex.type === 'hold' ? (s.hold || String(ex.defaultHold)) : ''
+            });
+          }
+        });
+      });
+
+      if (entries.length === 0) {
+        showToast('Check off at least 1 core set before saving.');
+        return;
+      }
+
+      const session = {
+        id: 'core_' + Date.now(),
+        date: new Date().toISOString().slice(0, 10),
+        type: 'Core',
+        workout: cfg.label,
+        phase: `Phase ${state.phase}`,
+        mode: state.coreMode === 'gym' ? 'Gym' : 'Home',
+        durationMin: 10,
+        entries
+      };
+
+      state.history.unshift(session);
+      cfg.exercises.forEach(ex => {
+        const draft = getDraft(ex.id, ex.sets, ex.defaultHold || '');
+        state.drafts[ex.id] = draft.map(s => ({ ...s, done: false }));
+      });
+      saveState();
+      renderMain();
+      showToast('Core session saved to History!');
+    }
+
+    function logZone2() {
+      const z = state.z2;
+      state.history.unshift({
+        id: 'z2_' + Date.now(),
+        date: new Date().toISOString().slice(0, 10),
+        type: 'Cardio',
+        workout: 'Zone 2 LISS',
+        phase: `Phase ${state.phase}`,
+        mode: z.modality,
+        durationMin: z.duration,
+        entries: [{ exercise: z.modality, set: 1, weight: '', reps: `${z.duration} min`, notes: z.rpe }]
+      });
+      saveState();
+      renderMain();
+      showToast(`Logged ${z.duration} min Zone 2 (${z.modality})!`);
+    }
+
+    function logHiit() {
+      const h = state.hiit;
+      const mins = Math.max(1, Math.round(((h.work + h.rest) * h.rounds - h.rest) / 60));
+      state.history.unshift({
+        id: 'hiit_' + Date.now(),
+        date: new Date().toISOString().slice(0, 10),
+        type: 'Cardio',
+        workout: 'HIIT Conditioning',
+        phase: `Phase ${state.phase}`,
+        mode: `${h.work}s/${h.rest}s × ${h.rounds}`,
+        durationMin: mins,
+        entries: [{ exercise: 'HIIT Intervals', set: 1, weight: '', reps: `${mins} min`, notes: `${h.work}s work / ${h.rest}s rest × ${h.rounds} rounds` }]
+      });
+      saveState();
+      renderMain();
+      showToast(`Logged ${mins} min HIIT session!`);
+    }
+
+    function deleteHistorySession(id) {
+      state.history = state.history.filter(s => s.id !== id);
+      saveState();
+      renderMain();
+      showToast('Session removed from History.');
+    }
+
+    function csvEscape(v) {
+      const s = String(v ?? '');
+      return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+    }
+
+    function triggerDownload(content, filename, mime) {
+      const blob = new Blob([content], { type: mime });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url; a.download = filename;
+      document.body.appendChild(a); a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    }
+
+    function exportSessionsToCsv(sessions, filename) {
+      const header = 'Date,Type,Workout,Phase,Mode,Exercise,Set,Weight_lb,Reps_or_Duration,Notes';
+      const rows = [header];
+      sessions.forEach(s => {
+        (s.entries || []).forEach(e => {
+          const repsOrDur = e.hold ? `${e.hold}s` : (e.reps || '');
+          const note = e.notes || (s.durationMin ? `${s.durationMin} min session` : '');
+          rows.push([
+            s.date, s.type, s.workout, s.phase || '', s.mode || '',
+            e.exercise, e.set || 1, e.weight || '', repsOrDur, note
+          ].map(csvEscape).join(','));
+        });
+      });
+      triggerDownload(rows.join('\n'), filename, 'text/csv;charset=utf-8;');
+    }
+
+    function exportAllCsv() {
+      if (state.history.length === 0) { showToast('No history to export yet.'); return; }
+      exportSessionsToCsv(state.history, `recomp_tracker_history_${new Date().toISOString().slice(0, 10)}.csv`);
+      showToast('Exported all history to CSV!');
+    }
+
+    function exportJsonBackup() {
+      const payload = JSON.stringify(state, null, 2);
+      triggerDownload(payload, `recomp_tracker_backup_${new Date().toISOString().slice(0, 10)}.json`, 'application/json');
+      showToast('Downloaded JSON backup!');
+    }
+
+    function handleJsonRestore(evt) {
+      const file = evt.target.files && evt.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        try {
+          const parsed = JSON.parse(e.target.result);
+          if (!parsed || typeof parsed !== 'object' || !Array.isArray(parsed.history)) {
+            showToast('Invalid backup file format.');
+            return;
+          }
+          state = { ...state, ...parsed };
+          saveState();
+          renderAll();
+          showToast('Backup restored successfully!');
+        } catch (err) {
+          showToast('Could not parse JSON backup.');
+        }
+      };
+      reader.readAsText(file);
+      evt.target.value = '';
+    }
+
+    /* ==========================================================================
+       8. WEEKLY SUPPLEMENT STATS (LAST 7 DAYS)
+       ========================================================================== */
+    function getWeeklySupplementStats() {
+      const cutoff = new Date();
+      cutoff.setDate(cutoff.getDate() - 7);
+      const cutStr = cutoff.toISOString().slice(0, 10);
+      let coreCount = 0;
+      let cardioMin = 0;
+      state.history.forEach(s => {
+        if (s.date >= cutStr) {
+          if (s.type === 'Core') coreCount++;
+          if (s.type === 'Cardio') cardioMin += (parseInt(s.durationMin, 10) || 0);
+        }
+      });
+      return { coreCount, cardioMin };
+    }
+
+    /* ==========================================================================
+       9. RENDERING VIEWS
+       ========================================================================== */
+    function renderPhaseSelector() {
+      const p = PHASES[state.phase];
+      return `
+        <div class="card card-pad">
+          <div class="phase-grid">
+            ${[1, 2, 3].map(id => `
+              <button class="phase-btn ${state.phase === id ? 'active' : ''}" onclick="setPhase(${id})">
+                <div class="p-title">${PHASES[id].short}</div>
+                <div class="p-sub">${PHASES[id].sub}</div>
+              </button>
+            `).join('')}
+          </div>
+          <div class="info-banner ${state.phase === 1 ? '' : 'cyan'}">
+            <span>${p.banner}</span>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderWarmupCard(dayId) {
+      const w = getWarmup(dayId);
+      const done = (w.r1 ? 1 : 0) + (w.r2 ? 1 : 0);
+      return `
+        <div class="card">
+          <button class="collapse-btn" onclick="toggleWarmupOpen()">
+            <div style="display:flex;align-items:center;gap:8px">
+              <span style="width:9px;height:9px;border-radius:50%;background:${done === 2 ? 'var(--emerald-light)' : 'var(--amber-light)'}"></span>
+              <span style="font-size:13px;font-weight:800">4-Min Specific Ramp-Up Warm-Up</span>
+              <span class="badge badge-slate mono">${done}/2</span>
+            </div>
+            <span style="color:var(--text-muted);font-size:12px">${state.warmupOpen ? '▲' : '▼'}</span>
+          </button>
+          ${state.warmupOpen ? `
+            <div style="padding:0 14px 14px;display:flex;flex-direction:column;gap:8px;border-top:1px solid var(--border-subtle);padding-top:10px">
+              <div class="warmup-item">
+                <label class="warmup-label ${w.r1 ? 'checked' : ''}">
+                  <input type="checkbox" ${w.r1 ? 'checked' : ''} onchange="toggleWarmupCheck('${dayId}','r1')" />
+                  <span><strong>Ramp-Up 1:</strong> 1×6 @ 40% working weight</span>
+                </label>
+                <button class="btn btn-sm btn-cyan mono" onclick="startRest(45, 'Warm-Up 1 Rest')">45s</button>
+              </div>
+              <div class="warmup-item">
+                <label class="warmup-label ${w.r2 ? 'checked' : ''}">
+                  <input type="checkbox" ${w.r2 ? 'checked' : ''} onchange="toggleWarmupCheck('${dayId}','r2')" />
+                  <span><strong>Ramp-Up 2:</strong> 1×6 @ 80% working weight</span>
+                </label>
+                <button class="btn btn-sm btn-cyan mono" onclick="startRest(90, 'Warm-Up 2 Rest')">90s</button>
+              </div>
+            </div>
+          ` : ''}
+        </div>
+      `;
+    }
+
+    function renderLiftingExercise(rawEx, block, idxInBlock) {
+      const ex = resolveEx(rawEx);
+      const rx = getExPrescription(ex);
+      const draft = getDraft(ex.id, ex.sets);
+      const lastSummary = getLastSessionSummary(ex.name);
+      const isFirstSuperset = block.type === 'superset' && idxInBlock === 0;
+      const effRest = ex.rest || block.rest;
+      const autoSec = isFirstSuperset ? 20 : effRest;
+      const autoLbl = isFirstSuperset ? `${block.title} Transition` : `${block.title} Rest`;
+
+      const variantToggle = ex.variants ? `
+        <div class="seg-toggle" style="margin-bottom:12px">
+          <button class="seg-btn ${ex.activeVariant === 'default' ? 'active-emerald' : ''}" onclick="setVariant('${ex.toggleKey}','default')">${ex.variants.default.shortLabel}</button>
+          <button class="seg-btn ${ex.activeVariant === 'alt' ? 'active-emerald' : ''}" onclick="setVariant('${ex.toggleKey}','alt')">${ex.variants.alt.shortLabel}</button>
+        </div>
+      ` : '';
+
+      const rows = draft.map((s, i) => `
+        <div class="set-row ${s.done ? 'done' : ''}">
+          <div class="set-num mono">Set ${i + 1}</div>
+          <select class="picker mono" aria-label="Weight Set ${i + 1}" onchange="updateDraft('${ex.id}',${i},'weight',this.value)">
+            ${optWeights(ex.pool, s.weight)}
+          </select>
+          <select class="picker mono" aria-label="Reps Set ${i + 1}" onchange="updateDraft('${ex.id}',${i},'reps',this.value)">
+            ${optReps(s.reps)}
+          </select>
+          <button class="check-btn ${s.done ? 'done' : ''}" aria-label="Complete Set ${i + 1}" onclick="toggleSetDone('${ex.id}',${i},${autoSec},'${autoLbl}')">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>
+          </button>
+        </div>
+      `).join('');
+
+      return `
+        <div class="ex-item">
+          ${variantToggle}
+          <div class="ex-head">
+            <span class="ex-order mono">${ex.order}</span>
+            <div style="flex:1;min-width:0">
+              <div class="ex-name">${ex.name}</div>
+              <div class="ex-badges">
+                <span class="badge badge-slate">${ex.setsLabel || (ex.sets + ' sets')}</span>
+                <span class="badge badge-emerald mono">${rx.reps} reps</span>
+                <span class="badge badge-cyan mono">Tempo ${rx.tempo}</span>
+                <span class="badge badge-amber">RIR ${rx.rir}</span>
+              </div>
+              ${lastSummary ? `<div class="last-badge mono">${lastSummary}</div>` : ''}
+            </div>
+          </div>
+          <div class="ex-cue"><strong>Cue:</strong> ${ex.cue}</div>
+          <div class="set-table">
+            <div class="set-cols">
+              <div>Set</div><div style="text-align:center">Weight</div><div style="text-align:center">Reps</div><div style="text-align:right">Done</div>
+            </div>
+            ${rows}
+          </div>
+        </div>
+      `;
+    }
+
+    function renderLiftingTab(dayId) {
+      const dayObj = LIFTING_DAYS[dayId];
+      const blocks = getDayBlocks(dayObj);
+
+      let totalSets = 0, doneSets = 0;
+      blocks.forEach(b => b.exercises.forEach(rawEx => {
+        const ex = resolveEx(rawEx);
+        const d = getDraft(ex.id, ex.sets);
+        totalSets += ex.sets;
+        doneSets += d.filter(x => x.done).length;
+      }));
+      const pct = totalSets ? Math.round((doneSets / totalSets) * 100) : 0;
+
+      const modeToggle = dayObj.hasModeToggle ? `
+        <div class="seg-toggle" style="margin-top:12px">
+          <button class="seg-btn ${state.upperMode === 'gym' ? 'active' : ''}" onclick="setUpperMode('gym')">Gym Machines</button>
+          <button class="seg-btn ${state.upperMode === 'home' ? 'active' : ''}" onclick="setUpperMode('home')">Home DBs</button>
+        </div>
+      ` : '';
+
+      const blocksHtml = blocks.map(b => {
+        if (b.type === 'superset') {
+          return `
+            <div class="card card-superset">
+              <div class="block-header">
+                <div style="display:flex;align-items:center;gap:8px">
+                  <span class="badge badge-cyan">Antagonist Superset</span>
+                  <span style="font-size:12px;color:var(--text-muted);font-weight:600">${b.title}</span>
+                </div>
+                <div style="display:flex;gap:6px">
+                  <button class="btn btn-sm btn-slate mono" onclick="startRest(20, '${b.title} Transition')">20s Trans.</button>
+                  <button class="btn btn-sm btn-cyan mono" onclick="startRest(${b.rest}, '${b.title} Rest')">Rest ${b.rest}s</button>
+                </div>
+              </div>
+              ${b.exercises.map((ex, i) => renderLiftingExercise(ex, b, i)).join('')}
+            </div>
+          `;
+        } else {
+          const ex0 = resolveEx(b.exercises[0]);
+          const r = ex0.rest || b.rest;
+          return `
+            <div class="card">
+              <div class="block-header">
+                <span class="badge badge-slate">Straight Sets</span>
+                <button class="btn btn-sm btn-cyan mono" onclick="startRest(${r}, '${b.title} Rest')">Rest ${r}s</button>
+              </div>
+              ${renderLiftingExercise(b.exercises[0], b, 0)}
+            </div>
+          `;
+        }
+      }).join('');
+
+      return `
+        ${renderPhaseSelector()}
+        <div class="card card-pad">
+          <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px;flex-wrap:wrap">
+            <div>
+              <div style="font-size:18px;font-weight:800">${dayObj.label} <span style="font-size:13px;color:var(--text-muted);font-weight:600">· ${dayObj.day}</span></div>
+              <div style="font-size:13px;color:var(--text-secondary);margin-top:2px">${dayObj.focus}</div>
+              <div style="font-size:12px;color:var(--text-muted);margin-top:4px">${dayObj.estTime} · ${PHASES[state.phase].name}</div>
+            </div>
+          </div>
+          ${modeToggle}
+          <div class="progress-wrap">
+            <div class="progress-meta">
+              <span>Completed Sets</span>
+              <span class="mono" style="color:var(--emerald-light);font-weight:700">${doneSets} / ${totalSets} (${pct}%)</span>
+            </div>
+            <div class="progress-track"><div class="progress-fill" style="width:${pct}%"></div></div>
+          </div>
+        </div>
+        ${renderWarmupCard(dayId)}
+        ${blocksHtml}
+        <div class="finish-bar">
+          <button class="btn btn-lg btn-emerald" onclick="finishLiftingWorkout(false)">Finish &amp; Save Workout</button>
+          <button class="btn btn-lg btn-cyan" onclick="finishLiftingWorkout(true)">Save &amp; Download CSV</button>
+        </div>
+      `;
+    }
+
+    function renderCoreTab() {
+      const cfg = CORE_MODES[state.coreMode];
+      const cards = cfg.exercises.map(ex => {
+        const draft = getDraft(ex.id, ex.sets, ex.defaultHold || '');
+        const lastSummary = getLastSessionSummary(ex.name);
+        const isHold = ex.type === 'hold';
+        const isWeighted = ex.type === 'weighted';
+
+        const rows = draft.map((s, i) => {
+          if (isWeighted) {
+            return `
+              <div class="set-row ${s.done ? 'done' : ''}">
+                <div class="set-num mono">Set ${i + 1}</div>
+                <select class="picker mono" onchange="updateDraft('${ex.id}',${i},'weight',this.value)">${optWeights('core', s.weight)}</select>
+                <select class="picker mono" onchange="updateDraft('${ex.id}',${i},'reps',this.value)">${optReps(s.reps)}</select>
+                <button class="check-btn ${s.done ? 'done' : ''}" onclick="toggleSetDone('${ex.id}',${i},${ex.rest},'${ex.name} Rest')">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8"><polyline points="20 6 9 17 4 12"></polyline></svg>
+                </button>
+              </div>
+            `;
+          } else if (isHold) {
+            const holdSec = parseInt(s.hold, 10) || ex.defaultHold;
+            return `
+              <div class="set-row hold-row ${s.done ? 'done' : ''}">
+                <div class="set-num mono">Set ${i + 1}</div>
+                <select class="picker mono" onchange="updateDraft('${ex.id}',${i},'hold',this.value); renderMain();">${optHolds(s.hold)}</select>
+                <button class="btn btn-sm btn-cyan" style="height:40px" onclick="startRest(${holdSec}, '${ex.name} Hold')">Start Hold</button>
+                <button class="check-btn ${s.done ? 'done' : ''}" onclick="toggleSetDone('${ex.id}',${i},${ex.rest},'${ex.name} Rest')">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8"><polyline points="20 6 9 17 4 12"></polyline></svg>
+                </button>
+              </div>
+            `;
+          } else {
+            return `
+              <div class="set-row reps-row ${s.done ? 'done' : ''}">
+                <div class="set-num mono">Set ${i + 1}</div>
+                <select class="picker mono" onchange="updateDraft('${ex.id}',${i},'reps',this.value)">${optReps(s.reps)}</select>
+                <button class="check-btn ${s.done ? 'done' : ''}" onclick="toggleSetDone('${ex.id}',${i},${ex.rest},'${ex.name} Rest')">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8"><polyline points="20 6 9 17 4 12"></polyline></svg>
+                </button>
+              </div>
+            `;
+          }
+        }).join('');
+
+        return `
+          <div class="card ex-item">
+            <div class="ex-head">
+              <span class="ex-order mono">${ex.order}</span>
+              <div style="flex:1;min-width:0">
+                <div class="ex-name">${ex.name}</div>
+                <div class="ex-badges">
+                  <span class="badge badge-slate">${ex.sets} sets</span>
+                  <span class="badge badge-emerald mono">${ex.target}</span>
+                  <span class="badge badge-cyan mono">${ex.rest}s rest</span>
+                </div>
+                ${lastSummary ? `<div class="last-badge mono">${lastSummary}</div>` : ''}
+              </div>
+            </div>
+            <div class="ex-cue"><strong>Cue:</strong> ${ex.cue}</div>
+            <div class="set-table">
+              <div class="set-cols ${isHold ? 'set-cols-hold' : (!isWeighted ? 'set-cols-reps' : '')}">
+                <div>Set</div>
+                <div style="text-align:center">${isWeighted ? 'Weight' : (isHold ? 'Hold' : 'Reps / Side')}</div>
+                ${isWeighted ? '<div style="text-align:center">Reps</div>' : (isHold ? '<div style="text-align:center">Timer</div>' : '')}
+                <div style="text-align:right">Done</div>
+              </div>
+              ${rows}
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      return `
+        <div class="card card-pad">
+          <div style="font-size:17px;font-weight:800">Core Supplement (10 Min)</div>
+          <div style="font-size:12px;color:var(--text-muted);margin-top:2px">Run 2–3×/week after leg days or on rest days</div>
+          <div class="seg-toggle" style="margin-top:12px">
+            <button class="seg-btn ${state.coreMode === 'gym' ? 'active-emerald' : ''}" onclick="setCoreMode('gym')">Core A (Gym · 10m)</button>
+            <button class="seg-btn ${state.coreMode === 'home' ? 'active-emerald' : ''}" onclick="setCoreMode('home')">Core B (Home · 10m)</button>
+          </div>
+        </div>
+        ${cards}
+        <div class="card card-pad">
+          <button class="btn btn-lg btn-emerald" style="width:100%" onclick="finishCoreSession()">Finish &amp; Save Core Session</button>
+        </div>
+      `;
+    }
+
+    function renderCardioTab() {
+      const stats = getWeeklySupplementStats();
+      const z = state.z2;
+      const h = state.hiit;
+      const hiitMins = Math.max(1, Math.round(((h.work + h.rest) * h.rounds - h.rest) / 60));
+      syncHiitIdle();
+
+      return `
+        <!-- Weekly Supplement Summary Bar -->
+        <div class="card card-pad" style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap">
+          <div>
+            <div style="font-size:12px;font-weight:700;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.05em">Last 7 Days</div>
+            <div style="font-size:15px;font-weight:800;margin-top:2px">Weekly Supplement Target</div>
+          </div>
+          <div style="display:flex;gap:8px">
+            <span class="badge badge-cyan mono" style="padding:6px 10px;font-size:12px">Core: ${stats.coreCount}/3</span>
+            <span class="badge badge-emerald mono" style="padding:6px 10px;font-size:12px">Cardio: ${stats.cardioMin}/75 min</span>
+          </div>
+        </div>
+
+        <!-- Zone 2 LISS Logger -->
+        <div class="card card-pad" style="display:flex;flex-direction:column;gap:12px">
+          <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px">
+            <div>
+              <span class="badge badge-emerald">2–3× / Week · Low Impact</span>
+              <div style="font-size:16px;font-weight:800;margin-top:6px">Zone 2 LISS Logger</div>
+            </div>
+            <button class="btn btn-cyan" onclick="startRest(${z.duration * 60}, 'Zone 2 (${z.duration}m)')">Start ${z.duration}m Timer</button>
+          </div>
+
+          <div class="form-grid-3">
+            <div>
+              <label class="field-label">Modality</label>
+              <select class="picker" onchange="state.z2.modality=this.value; saveState();">
+                ${Z2_MODALITIES.map(m => `<option value="${m}" ${z.modality === m ? 'selected' : ''}>${m}</option>`).join('')}
+              </select>
+            </div>
+            <div>
+              <label class="field-label">Duration</label>
+              <select class="picker mono" onchange="state.z2.duration=parseInt(this.value,10); saveState(); renderMain();">
+                ${Z2_DURATIONS.map(d => `<option value="${d}" ${z.duration === d ? 'selected' : ''}>${d} min</option>`).join('')}
+              </select>
+            </div>
+            <div>
+              <label class="field-label">Effort (RPE)</label>
+              <select class="picker" onchange="state.z2.rpe=this.value; saveState();">
+                ${Z2_RPES.map(r => `<option value="${r}" ${z.rpe === r ? 'selected' : ''}>${r}</option>`).join('')}
+              </select>
+            </div>
+          </div>
+
+          <button class="btn btn-lg btn-emerald" onclick="logZone2()">Log Zone 2 Session (+${z.duration} min)</button>
+        </div>
+
+        <!-- Interactive HIIT Interval Timer -->
+        <div class="card card-pad" style="display:flex;flex-direction:column;gap:12px">
+          <div>
+            <span class="badge badge-orange">Optional 1× / Week · ~${hiitMins} Min</span>
+            <div style="font-size:16px;font-weight:800;margin-top:6px">Interactive HIIT Interval Timer</div>
+          </div>
+
+          <div class="form-grid-3">
+            <div>
+              <label class="field-label">Work (sec)</label>
+              <select class="picker mono" onchange="setHiitCfg('work', this.value)">
+                ${HIIT_WORK.map(v => `<option value="${v}" ${h.work === v ? 'selected' : ''}>${v}s</option>`).join('')}
+              </select>
+            </div>
+            <div>
+              <label class="field-label">Rest (sec)</label>
+              <select class="picker mono" onchange="setHiitCfg('rest', this.value)">
+                ${HIIT_REST.map(v => `<option value="${v}" ${h.rest === v ? 'selected' : ''}>${v}s</option>`).join('')}
+              </select>
+            </div>
+            <div>
+              <label class="field-label">Rounds</label>
+              <select class="picker mono" onchange="setHiitCfg('rounds', this.value)">
+                ${HIIT_ROUNDS.map(v => `<option value="${v}" ${h.rounds === v ? 'selected' : ''}>${v} rounds</option>`).join('')}
+              </select>
+            </div>
+          </div>
+
+          <div id="hiitBox" class="hiit-display">
+            <span id="hiitPill" class="hiit-phase-pill">READY</span>
+            <div id="hiitClock" class="hiit-clock mono">${fmtTime(hiit.rem)}</div>
+            <div id="hiitRound" class="hiit-round mono">Round ${hiit.round} of ${h.rounds}</div>
+          </div>
+
+          <div style="display:flex;gap:8px;flex-wrap:wrap">
+            <button id="hiitBtn" class="btn btn-lg btn-emerald" style="flex:1" onclick="toggleHiit()">Start HIIT</button>
+            <button class="btn btn-lg btn-slate" onclick="resetHiit()">Reset</button>
+            <button class="btn btn-lg btn-cyan" onclick="logHiit()">Log HIIT (+${hiitMins}m)</button>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderHistoryTab() {
+      // Collect all unique logged lifting/core exercises
+      const exSet = new Set();
+      state.history.forEach(s => {
+        if (s.type === 'Lifting' || s.type === 'Core') {
+          (s.entries || []).forEach(e => exSet.add(e.exercise));
+        }
+      });
+      const exList = Array.from(exSet).sort();
+      if (!state.selectedHistEx && exList.length > 0) state.selectedHistEx = exList[0];
+
+      // Build progression rows for selected exercise (chronological)
+      let progHtml = `<div style="font-size:12px;color:var(--text-dim);text-align:center;padding:12px 0">Complete &amp; save a workout to see exercise progression here.</div>`;
+      if (state.selectedHistEx && exList.includes(state.selectedHistEx)) {
+        const points = [];
+        [...state.history].reverse().forEach(s => {
+          const matches = (s.entries || []).filter(e => e.exercise === state.selectedHistEx);
+          if (matches.length > 0) {
+            let topW = 0, topR = 0, vol = 0;
+            matches.forEach(m => {
+              const w = parseFloat(m.weight) || 0;
+              const r = parseFloat(m.reps) || 0;
+              vol += w * r;
+              if (w > topW || (w === topW && r > topR)) { topW = w; topR = r; }
+            });
+            points.push({ date: s.date, topW, topR, vol: Math.round(vol) });
+          }
+        });
+
+        progHtml = points.map((pt, i) => {
+          let trend = '<span class="trend-flat">—</span>';
+          if (i > 0) {
+            const prev = points[i - 1];
+            const scoreNow = pt.topW * 100 + pt.topR;
+            const scorePrev = prev.topW * 100 + prev.topR;
+            if (scoreNow > scorePrev) trend = '<span class="trend-up">▲ Up</span>';
+            else if (scoreNow < scorePrev) trend = '<span class="trend-down">▼ Down</span>';
+            else trend = '<span class="trend-flat">= Same</span>';
+          }
+          return `
+            <div class="prog-row">
+              <span class="mono" style="color:var(--text-muted)">${pt.date}</span>
+              <span class="mono" style="font-weight:700">${pt.topW > 0 ? pt.topW + ' lb' : 'BW'} × ${pt.topR} <span style="color:var(--text-dim);font-weight:500">(${pt.vol.toLocaleString()} lb vol)</span></span>
+              <span>${trend}</span>
+            </div>
+          `;
+        }).join('');
+      }
+
+      // Completed Sessions Log
+      const sessionsHtml = state.history.length === 0
+        ? `<div style="font-size:12px;color:var(--text-dim);text-align:center;padding:14px 0">No saved sessions yet.</div>`
+        : state.history.map(s => {
+            const open = !!state.expandedHistIds[s.id];
+            const badgeCls = s.type === 'Lifting' ? 'badge-emerald' : (s.type === 'Core' ? 'badge-cyan' : 'badge-orange');
+            return `
+              <div class="hist-card">
+                <div class="hist-head" onclick="state.expandedHistIds['${s.id}']=!state.expandedHistIds['${s.id}']; renderMain();">
+                  <div style="min-width:0">
+                    <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">
+                      <span class="badge ${badgeCls}">${s.type}</span>
+                      <span style="font-size:13px;font-weight:800">${s.workout}</span>
+                    </div>
+                    <div class="mono" style="font-size:11px;color:var(--text-muted);margin-top:3px">
+                      ${s.date} · ${s.mode || ''}${s.durationMin ? ' · ' + s.durationMin + 'm' : ''} · ${(s.entries || []).length} entries
+                    </div>
+                  </div>
+                  <div style="display:flex;align-items:center;gap:6px;flex-shrink:0" onclick="event.stopPropagation()">
+                    <button class="btn btn-sm btn-cyan" onclick="exportSessionsToCsv([state.history.find(x=>x.id==='${s.id}')], 'recomp_${s.date}.csv')">CSV</button>
+                    <button class="btn btn-sm btn-rose" onclick="deleteHistorySession('${s.id}')">Del</button>
+                  </div>
+                </div>
+                ${open ? `
+                  <div class="hist-body">
+                    ${(s.entries || []).map(e => `
+                      <div style="display:flex;justify-content:space-between;gap:8px">
+                        <span style="color:var(--text-primary);font-weight:600">${e.exercise} <span style="color:var(--text-dim)">#${e.set}</span></span>
+                        <span class="mono">${e.hold ? e.hold + 's' : ((e.weight ? e.weight + ' lb × ' : '') + (e.reps || ''))} ${e.notes ? '· ' + e.notes : ''}</span>
+                      </div>
+                    `).join('')}
+                  </div>
+                ` : ''}
+              </div>
+            `;
+          }).join('');
+
+      return `
+        <!-- Exercise Progression Viewer -->
+        <div class="card card-pad" style="display:flex;flex-direction:column;gap:10px">
+          <div style="font-size:16px;font-weight:800">Exercise Progression Viewer</div>
+          <select class="picker" onchange="state.selectedHistEx=this.value; saveState(); renderMain();">
+            ${exList.length === 0 ? '<option value="">No logged exercises yet</option>' : exList.map(ex => `<option value="${ex}" ${state.selectedHistEx === ex ? 'selected' : ''}>${ex}</option>`).join('')}
+          </select>
+          <div style="display:flex;flex-direction:column;gap:6px">${progHtml}</div>
+        </div>
+
+        <!-- Data Portability Panel -->
+        <div class="card card-pad" style="display:flex;flex-direction:column;gap:10px">
+          <div style="font-size:16px;font-weight:800">Export &amp; Backup</div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap">
+            <button class="btn btn-emerald" style="flex:1" onclick="exportAllCsv()">Export All History (CSV)</button>
+            <button class="btn btn-cyan" style="flex:1" onclick="exportJsonBackup()">Backup All Data (JSON)</button>
+            <button class="btn btn-slate" style="flex:1" onclick="document.getElementById('jsonFileInput').click()">Restore Backup (JSON)</button>
+          </div>
+        </div>
+
+        <!-- Completed Sessions Log -->
+        <div class="card card-pad" style="display:flex;flex-direction:column;gap:10px">
+          <div style="display:flex;justify-content:space-between;align-items:center">
+            <div style="font-size:16px;font-weight:800">Completed Sessions Log</div>
+            <span class="badge badge-slate mono">${state.history.length} saved</span>
+          </div>
+          <div style="display:flex;flex-direction:column;gap:8px">${sessionsHtml}</div>
+        </div>
+      `;
+    }
+
+    function renderMain() {
+      const main = document.getElementById('appMain');
+      const showRestBar = ['upperA', 'lowerA', 'upperB', 'lowerB', 'core'].includes(state.tab);
+      document.getElementById('restBar').classList.toggle('hidden', !showRestBar);
+      document.body.classList.toggle('no-timer', !showRestBar);
+
+      if (LIFTING_DAYS[state.tab]) main.innerHTML = renderLiftingTab(state.tab);
+      else if (state.tab === 'core') main.innerHTML = renderCoreTab();
+      else if (state.tab === 'cardio') { main.innerHTML = renderCardioTab(); updateHiitDOM(); }
+      else main.innerHTML = renderHistoryTab();
+    }
+
+    function renderNav() {
+      ['upperA', 'lowerA', 'upperB', 'lowerB', 'core', 'cardio', 'history'].forEach(t => {
+        document.getElementById(`nav-${t}`).classList.toggle('active', state.tab === t);
+      });
+    }
+
+    function renderAll() {
+      renderNav();
+      renderMain();
+      renderMuteBtn();
+      updateSwUI();
+      updateRestUI();
+      document.getElementById('autoRestCheck').checked = state.autoRest;
+    }
+
+    /* ==========================================================================
+       10. INITIALIZE
+       ========================================================================== */
+    loadState();
+    renderAll();
+  </script>
+</body>
+</html>
